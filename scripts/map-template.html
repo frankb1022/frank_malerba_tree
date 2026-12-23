@@ -312,17 +312,20 @@
         return;
       }
       map = L.map("map", { zoomControl: true, worldCopyJump: true }).setView([30, -20], 2);
-      const voyager = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-        attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
-        subdomains: "abcd",
-        maxZoom: 19
+      const street = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+        attribution: "Tiles &copy; Esri",
+        maxZoom: 18
       });
-      const osm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "&copy; OpenStreetMap contributors",
-        maxZoom: 19
+      const topo = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", {
+        attribution: "Tiles &copy; Esri",
+        maxZoom: 18
       });
-      voyager.addTo(map);
-      L.control.layers({ "CartoDB Voyager": voyager, "OpenStreetMap": osm }).addTo(map);
+      const satellite = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+        attribution: "Tiles &copy; Esri",
+        maxZoom: 18
+      });
+      street.addTo(map);
+      L.control.layers({ "Street Map": street, "Topographic": topo, "Satellite": satellite }).addTo(map);
       buildChrome();
       renderMarkers();
       window.__MAP_READY = true;
