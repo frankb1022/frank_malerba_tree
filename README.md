@@ -21,7 +21,7 @@ Open the Pages URL, enter the family passphrase, and use the top bar:
 - **Locations Map** — interactive map of documented places
 - **Full History** — full narrative history
 - **Contribute** — share a story, correction, or document by email, and review the family submission log
-- **Download PDF (28 pp.)** — decrypts and downloads the compendium
+- **Download PDF (30 pp.)** — decrypts and downloads the compendium
 - **Download GEDCOM** — decrypts and downloads the GEDCOM file
 - **Lock** — clears the remembered session and returns to the passphrase screen
 
