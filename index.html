@@ -9,7 +9,7 @@
   <title>Family History Archive</title>
   <link rel="icon" href="data:,">
   <!-- Bump ?v= together with ASSET_VERSION in app.js on every deploy so Safari picks up fresh CSS/JS. -->
-  <link rel="stylesheet" href="./styles.css?v=9">
+  <link rel="stylesheet" href="./styles.css?v=10">
 </head>
 <body>
   <div id="lock-screen" class="lock-screen">
@@ -71,13 +71,31 @@
       <iframe id="tree-frame" class="viewer" title="Family Tree" hidden></iframe>
       <iframe id="map-frame" class="viewer" title="Locations Map" hidden></iframe>
       <iframe id="history-frame" class="viewer" title="Full History" hidden></iframe>
-      <iframe id="contribute-frame" class="viewer" title="Contribute" hidden></iframe>
+      <section id="contribute-panel" class="contribute-panel" hidden aria-labelledby="contribute-title">
+        <article class="contribute-card">
+          <p class="kicker">Family archive</p>
+          <h1 id="contribute-title">Contribute</h1>
+          <p class="lede">Family members are welcome to email corrections, missing relatives, dates and places, stories, photos, or scanned records and PDFs. Attachments are welcome.</p>
+          <div class="contribute-actions">
+            <a id="contribute-mailto" class="primary contribute-mailto" href="#">Email Genealogy Bot</a>
+            <button type="button" id="contribute-copy" class="ghost contribute-copy">Copy Email Address</button>
+          </div>
+          <p class="contribute-email-label">Send to</p>
+          <p id="contribute-email" class="contribute-email" hidden></p>
+          <p id="contribute-copy-status" class="status" hidden></p>
+        </article>
+        <section id="contribute-log" class="contribute-card contribute-log" hidden aria-labelledby="contribute-log-title">
+          <h2 id="contribute-log-title">Family Submission Log</h2>
+          <p class="lede">Unlocked relatives can review submissions that have already been received, researched, or added to the tree.</p>
+          <div id="contribute-log-list" class="contribute-log-list"></div>
+        </section>
+      </section>
     </div>
   </div>
 
   <noscript>
     <p class="noscript">This archive needs JavaScript so the encrypted files can be opened in your browser.</p>
   </noscript>
-  <script src="./app.js?v=9"></script>
+  <script src="./app.js?v=10"></script>
 </body>
 </html>

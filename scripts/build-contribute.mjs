@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 /**
- * Build the Contribute page from the tracked template plus gitignored sources.
+ * Build the encrypted Contribute config from gitignored sources.
  *
  * Email:     process.env.CONTRIBUTE_EMAIL (never hardcode it)
  * Sources:   process.env.SITE_SOURCE_DIR, or ./private
  *            submissions-log.json
  *            contribute-branches.json
- * Output:    private/contribute.html
+ * Output:    private/contribute.json
  *
  * Keep family-branch labels, the submission log, and the destination email
- * out of tracked files. Encrypt the generated HTML with scripts/encrypt.mjs.
+ * out of tracked files. Encrypt the generated JSON with scripts/encrypt.mjs.
  */
 
 import { mkdir, readFile, writeFile, access } from 'node:fs/promises';
@@ -19,14 +19,9 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE_DIR = path.resolve(process.env.SITE_SOURCE_DIR || path.join(ROOT, 'private'));
-const TEMPLATE = path.join(ROOT, 'scripts', 'contribute-template.html');
 const LOG_PATH = path.join(SOURCE_DIR, 'submissions-log.json');
 const BRANCHES_PATH = path.join(SOURCE_DIR, 'contribute-branches.json');
-const OUTPUT = path.join(SOURCE_DIR, 'contribute.html');
-
-const EMAIL_PLACEHOLDER = '/*__CONTRIBUTE_EMAIL__*/""';
-const BRANCHES_PLACEHOLDER = '/*__BRANCHES_JSON__*/[]';
-const SUBMISSIONS_PLACEHOLDER = '/*__SUBMISSIONS_JSON__*/[]';
+const OUTPUT = path.join(SOURCE_DIR, 'contribute.json');
 
 function requireEmail() {
   const email = process.env.CONTRIBUTE_EMAIL;
@@ -37,22 +32,19 @@ function requireEmail() {
   return email;
 }
 
-function jsonLiteral(value) {
-  return JSON.stringify(value).replace(/</g, '\\u003c');
-}
-
-async function readJson(filePath, label) {
+async function readOptionalJson(filePath) {
   try {
     await access(filePath, fsConstants.R_OK);
   } catch {
-    throw new Error(`Missing ${label} at ${filePath}`);
+    return null;
   }
   return JSON.parse(await readFile(filePath, 'utf8'));
 }
 
 function normalizeBranches(parsed) {
-  if (!Array.isArray(parsed) || parsed.length === 0) {
-    throw new Error('contribute-branches.json must be a non-empty array.');
+  if (parsed == null) return [];
+  if (!Array.isArray(parsed)) {
+    throw new Error('contribute-branches.json must be an array.');
   }
   return parsed.map((entry) => {
     if (typeof entry === 'string' && entry.trim()) return entry.trim();
@@ -62,6 +54,7 @@ function normalizeBranches(parsed) {
 }
 
 function normalizeLog(parsed) {
+  if (parsed == null) return [];
   if (!Array.isArray(parsed)) {
     throw new Error('submissions-log.json must be a JSON array.');
   }
@@ -92,24 +85,12 @@ function normalizeLog(parsed) {
 
 async function main() {
   const email = requireEmail();
-  const template = await readFile(TEMPLATE, 'utf8');
-  if (
-    !template.includes(EMAIL_PLACEHOLDER) ||
-    !template.includes(BRANCHES_PLACEHOLDER) ||
-    !template.includes(SUBMISSIONS_PLACEHOLDER)
-  ) {
-    throw new Error('Contribute template is missing a data placeholder.');
-  }
-
-  const branches = normalizeBranches(await readJson(BRANCHES_PATH, 'contribute-branches.json'));
-  const submissions = normalizeLog(await readJson(LOG_PATH, 'submissions-log.json'));
-  const html = template
-    .replace(EMAIL_PLACEHOLDER, jsonLiteral(email))
-    .replace(BRANCHES_PLACEHOLDER, jsonLiteral(branches))
-    .replace(SUBMISSIONS_PLACEHOLDER, jsonLiteral(submissions));
+  const branches = normalizeBranches(await readOptionalJson(BRANCHES_PATH));
+  const submissions = normalizeLog(await readOptionalJson(LOG_PATH));
+  const payload = { email, branches, submissions };
 
   await mkdir(SOURCE_DIR, { recursive: true });
-  await writeFile(OUTPUT, html);
+  await writeFile(OUTPUT, `${JSON.stringify(payload, null, 2)}\n`);
   console.log(
     `Wrote ${path.relative(ROOT, OUTPUT)} with ${branches.length} branches and ${submissions.length} log entries`,
   );

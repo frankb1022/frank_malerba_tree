@@ -371,6 +371,130 @@ h1 {
   background: #fff;
 }
 
+.contribute-panel {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 18px 14px max(28px, env(safe-area-inset-bottom));
+  background:
+    radial-gradient(900px 380px at 8% -8%, rgba(196, 163, 90, 0.18), transparent 55%),
+    var(--cream);
+}
+
+.contribute-card {
+  width: min(640px, 100%);
+  margin: 0 auto 16px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--gold);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  padding: 22px 18px 20px;
+}
+
+.contribute-card h2 {
+  margin: 0 0 10px;
+  color: var(--navy);
+  font-size: clamp(1.15rem, 3.4vw, 1.4rem);
+  line-height: 1.25;
+}
+
+.contribute-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 4px 0 16px;
+}
+
+.contribute-mailto,
+.contribute-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: var(--tap);
+  text-decoration: none;
+  text-align: center;
+}
+
+.contribute-mailto {
+  margin-top: 0;
+}
+
+.contribute-copy.is-copied {
+  border-color: var(--gold);
+  background: #fff8ea;
+  color: var(--navy);
+  font-weight: 700;
+}
+
+.contribute-email-label {
+  margin: 0 0 6px;
+  color: var(--navy);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.contribute-email {
+  margin: 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 15px;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.contribute-log-list {
+  display: grid;
+  gap: 10px;
+}
+
+.contribute-log-entry {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.contribute-log-entry h3 {
+  margin: 0 0 8px;
+  color: var(--navy);
+  font-size: 1.02rem;
+}
+
+.contribute-log-entry p {
+  margin: 0 0 6px;
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.contribute-badge {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.contribute-badge.is-received { background: #efe4c8; color: #6a5316; }
+.contribute-badge.is-researching { background: #d9e6f7; color: #1b3f73; }
+.contribute-badge.is-added { background: #d7eadc; color: #1f6b45; }
+
+.contribute-mailto:focus-visible,
+.contribute-copy:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
 .noscript {
   padding: 16px;
 }
@@ -462,6 +586,8 @@ h1 {
 }
 
 @media (min-width: 860px) {
+  .contribute-panel { padding: 28px 22px 36px; }
+  .contribute-card { padding: 28px 26px 24px; }
   .lock-card { padding: 34px 32px 28px; }
   .topbar {
     flex-direction: row;

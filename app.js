@@ -6,18 +6,33 @@
   const HEADER_LEN = 38;
   const REMEMBER_KEY = 'fha.remember.passphrase';
   const SESSION_KEY = 'fha.session.passphrase';
+  const MAIL_SUBJECT = 'Family Tree Update';
+  const MAIL_BODY = [
+    'Hello,',
+    '',
+    'Please use this note to share a family tree update.',
+    '',
+    'Your name:',
+    'Relationship to the family:',
+    'Person(s), dates, or places:',
+    'Correction, missing relative, or story:',
+    '',
+    'Photos, scanned records, and PDFs can be attached to this email.',
+    '',
+    'Thank you',
+  ].join('\n');
   // Keep this fallback aligned with the ?v= query strings in index.html.
   // Bump both on every deploy so Safari and other browsers fetch fresh assets.
   const ASSET_VERSION = (() => {
     const script = document.currentScript;
     if (script && script.src) {
       try {
-        return new URL(script.src, window.location.href).searchParams.get('v') || '9';
+        return new URL(script.src, window.location.href).searchParams.get('v') || '10';
       } catch {
-        return '9';
+        return '10';
       }
     }
-    return '9';
+    return '10';
   })();
 
   function assetUrl(relativePath) {
@@ -46,7 +61,13 @@
   const treeFrame = document.getElementById('tree-frame');
   const mapFrame = document.getElementById('map-frame');
   const historyFrame = document.getElementById('history-frame');
-  const contributeFrame = document.getElementById('contribute-frame');
+  const contributePanel = document.getElementById('contribute-panel');
+  const contributeMailto = document.getElementById('contribute-mailto');
+  const contributeCopy = document.getElementById('contribute-copy');
+  const contributeEmail = document.getElementById('contribute-email');
+  const contributeCopyStatus = document.getElementById('contribute-copy-status');
+  const contributeLog = document.getElementById('contribute-log');
+  const contributeLogList = document.getElementById('contribute-log-list');
   const downloadPdf = document.getElementById('download-pdf');
   const downloadGed = document.getElementById('download-ged');
   const lockButton = document.getElementById('lock-button');
@@ -60,7 +81,6 @@
     tree: treeFrame,
     map: mapFrame,
     history: historyFrame,
-    contribute: contributeFrame,
   };
   const TAB_LABELS = {
     tree: 'Family Tree',
@@ -71,11 +91,13 @@
   const MOBILE_NAV_QUERY = window.matchMedia('(max-width: 859px)');
   let navOpen = false;
   let lastFocused = null;
+  let copyResetTimer = 0;
 
   const state = {
     passphrase: '',
     plain: {},
     urls: {},
+    contribute: null,
     activeTab: 'tree',
   };
 
@@ -207,6 +229,7 @@
     Object.entries(frames).forEach(([key, frame]) => {
       frame.hidden = key !== tab;
     });
+    contributePanel.hidden = tab !== 'contribute';
     tabButtons.forEach((button) => {
       const active = button.getAttribute('data-tab') === tab;
       button.classList.toggle('is-active', active);
@@ -218,49 +241,147 @@
     }
   }
 
+  function escapeHtml(value) {
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function statusClass(status) {
+    if (status === 'Researching') return 'is-researching';
+    if (status === 'Added to Tree') return 'is-added';
+    return 'is-received';
+  }
+
+  function attachmentsText(entry) {
+    if (Array.isArray(entry.attachments) && entry.attachments.length) {
+      return entry.attachments.join(', ');
+    }
+    return entry.attachments ? String(entry.attachments) : '—';
+  }
+
+  function topicNotes(entry) {
+    const topic = entry.topic || '';
+    const notes = entry.notes || '';
+    if (topic && notes && notes !== topic) return `${topic} — ${notes}`;
+    return topic || notes;
+  }
+
+  function parseContributeConfig(buffer) {
+    const text = new TextDecoder().decode(buffer).trim();
+    if (text.startsWith('{')) {
+      const parsed = JSON.parse(text);
+      if (!parsed || typeof parsed.email !== 'string' || !parsed.email.includes('@')) {
+        throw new Error('bad-config');
+      }
+      return {
+        email: parsed.email.trim(),
+        branches: Array.isArray(parsed.branches) ? parsed.branches : [],
+        submissions: Array.isArray(parsed.submissions) ? parsed.submissions : [],
+      };
+    }
+    if (text.includes('@') && !text.includes('<')) {
+      return { email: text, branches: [], submissions: [] };
+    }
+    throw new Error('bad-config');
+  }
+
+  function mailtoUrl(email) {
+    return `mailto:${email}?subject=${encodeURIComponent(MAIL_SUBJECT)}&body=${encodeURIComponent(MAIL_BODY)}`;
+  }
+
+  function resetCopyButton() {
+    if (copyResetTimer) {
+      window.clearTimeout(copyResetTimer);
+      copyResetTimer = 0;
+    }
+    contributeCopy.textContent = 'Copy Email Address';
+    contributeCopy.classList.remove('is-copied');
+    contributeCopyStatus.hidden = true;
+    contributeCopyStatus.textContent = '';
+  }
+
+  function clearContributeCard() {
+    resetCopyButton();
+    contributeMailto.setAttribute('href', '#');
+    contributeEmail.hidden = true;
+    contributeEmail.textContent = '';
+    contributeLog.hidden = true;
+    contributeLogList.innerHTML = '';
+    state.contribute = null;
+  }
+
+  function renderContributeLog(submissions) {
+    if (!submissions.length) {
+      contributeLog.hidden = true;
+      contributeLogList.innerHTML = '';
+      return;
+    }
+    contributeLogList.innerHTML = submissions.map((entry) => (
+      '<article class="contribute-log-entry">'
+      + `<h3>${escapeHtml(entry.topic || 'Submission')}</h3>`
+      + `<p><strong>Date:</strong> ${escapeHtml(entry.date || '')}</p>`
+      + `<p><strong>Submitted By:</strong> ${escapeHtml(entry.submittedBy || '')}</p>`
+      + `<p><strong>Branch:</strong> ${escapeHtml(entry.branch || '')}</p>`
+      + `<p><strong>Topic &amp; Notes:</strong> ${escapeHtml(topicNotes(entry))}</p>`
+      + `<p><strong>Attachments:</strong> ${escapeHtml(attachmentsText(entry))}</p>`
+      + `<p><strong>Status:</strong> <span class="contribute-badge ${statusClass(entry.status)}">${escapeHtml(entry.status || '')}</span></p>`
+      + `<p><strong>Research Outcome:</strong> ${escapeHtml(entry.outcome || '')}</p>`
+      + '</article>'
+    )).join('');
+    contributeLog.hidden = false;
+  }
+
+  function renderContributeCard(config) {
+    state.contribute = config;
+    contributeEmail.textContent = config.email;
+    contributeEmail.hidden = false;
+    contributeMailto.setAttribute('href', mailtoUrl(config.email));
+    renderContributeLog(config.submissions);
+  }
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {
+      // Fall through to the textarea copy path.
+    }
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.left = '-9999px';
+    document.body.appendChild(area);
+    area.select();
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch {
+      ok = false;
+    }
+    area.remove();
+    return ok;
+  }
+
   async function openContributeTab() {
-    if (!state.plain.contribute) {
+    if (!state.contribute) {
       setPortalStatus('Decrypting Contribute…');
       try {
-        state.plain.contribute = await fetchAndDecrypt(state.passphrase, FILES.contribute);
-        mountFrame(contributeFrame, 'contribute', 'text/html');
+        const plain = await fetchAndDecrypt(state.passphrase, FILES.contribute);
+        renderContributeCard(parseContributeConfig(plain));
       } catch {
         setPortalStatus('The Contribute page could not be decrypted.');
         return;
       } finally {
-        if (state.plain.contribute) setPortalStatus('');
+        if (state.contribute) setPortalStatus('');
       }
-    } else if (!contributeFrame.getAttribute('src')) {
-      mountFrame(contributeFrame, 'contribute', 'text/html');
     }
     setTab('contribute');
-  }
-
-  function openMailto(url) {
-    if (typeof url !== 'string' || !url.startsWith('mailto:')) return;
-    const link = document.createElement('a');
-    link.href = url;
-    link.rel = 'noopener';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-  }
-
-  async function copyFromContribute(text) {
-    if (typeof text !== 'string') return;
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      const area = document.createElement('textarea');
-      area.value = text;
-      area.setAttribute('readonly', '');
-      area.style.position = 'fixed';
-      area.style.left = '-9999px';
-      document.body.appendChild(area);
-      area.select();
-      document.execCommand('copy');
-      area.remove();
-    }
   }
 
   function persistPassphrase(passphrase, remember) {
@@ -282,6 +403,7 @@
       frame.removeAttribute('src');
       frame.hidden = true;
     });
+    contributePanel.hidden = true;
   }
 
   function showLocked() {
@@ -290,6 +412,7 @@
     lockScreen.hidden = false;
     resetFrames();
     revokeUrls();
+    clearContributeCard();
     state.passphrase = '';
     state.plain = {};
     passphraseInput.value = '';
@@ -391,6 +514,31 @@
     });
   });
 
+  contributeCopy.addEventListener('click', async () => {
+    if (!state.contribute || !state.contribute.email) return;
+    const ok = await copyText(state.contribute.email);
+    resetCopyButton();
+    if (ok) {
+      contributeCopy.textContent = 'Copied!';
+      contributeCopy.classList.add('is-copied');
+      contributeCopyStatus.hidden = false;
+      contributeCopyStatus.textContent = 'Copied!';
+      copyResetTimer = window.setTimeout(() => {
+        resetCopyButton();
+      }, 1800);
+    } else {
+      contributeCopyStatus.hidden = false;
+      contributeCopyStatus.textContent = 'Select the address and copy it manually.';
+    }
+  });
+
+  contributeMailto.addEventListener('click', (event) => {
+    const href = contributeMailto.getAttribute('href') || '';
+    if (!href.startsWith('mailto:')) {
+      event.preventDefault();
+    }
+  });
+
   menuToggle.addEventListener('click', () => {
     setNavOpen(!navOpen);
   });
@@ -464,18 +612,6 @@
   mapFrame.addEventListener('load', () => {
     if (state.activeTab === 'map' && mapFrame.contentWindow) {
       mapFrame.contentWindow.postMessage({ type: 'map-resize' }, '*');
-    }
-  });
-
-  window.addEventListener('message', (event) => {
-    if (event.source !== contributeFrame.contentWindow) return;
-    if (event.origin !== window.location.origin && event.origin !== 'null') return;
-    const data = event.data || {};
-    if (data.type === 'contribute-mailto') {
-      openMailto(data.url);
-    }
-    if (data.type === 'contribute-copy') {
-      copyFromContribute(data.text);
     }
   });
 
