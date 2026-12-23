@@ -12,12 +12,12 @@
     const script = document.currentScript;
     if (script && script.src) {
       try {
-        return new URL(script.src, window.location.href).searchParams.get('v') || '7';
+        return new URL(script.src, window.location.href).searchParams.get('v') || '8';
       } catch {
-        return '7';
+        return '8';
       }
     }
-    return '7';
+    return '8';
   })();
 
   function assetUrl(relativePath) {
@@ -50,6 +50,11 @@
   const downloadPdf = document.getElementById('download-pdf');
   const downloadGed = document.getElementById('download-ged');
   const lockButton = document.getElementById('lock-button');
+  const menuToggle = document.getElementById('menu-toggle');
+  const navClose = document.getElementById('nav-close');
+  const navBackdrop = document.getElementById('nav-backdrop');
+  const portalNav = document.getElementById('portal-nav');
+  const mobileTitle = document.getElementById('mobile-title');
   const tabButtons = Array.from(document.querySelectorAll('[data-tab]'));
   const frames = {
     tree: treeFrame,
@@ -57,6 +62,15 @@
     history: historyFrame,
     contribute: contributeFrame,
   };
+  const TAB_LABELS = {
+    tree: 'Family Tree',
+    map: 'Locations Map',
+    history: 'Full History',
+    contribute: 'Contribute',
+  };
+  const MOBILE_NAV_QUERY = window.matchMedia('(max-width: 859px)');
+  let navOpen = false;
+  let lastFocused = null;
 
   const state = {
     passphrase: '',
@@ -152,6 +166,42 @@
     frame.src = url;
   }
 
+  function isMobileNav() {
+    return MOBILE_NAV_QUERY.matches;
+  }
+
+  function navFocusable() {
+    return Array.from(portalNav.querySelectorAll('button:not([disabled])'));
+  }
+
+  function setNavOpen(open) {
+    const shouldOpen = Boolean(open) && isMobileNav() && !portal.hidden;
+    navOpen = shouldOpen;
+    document.body.classList.toggle('nav-open', shouldOpen);
+    portalNav.classList.toggle('is-open', shouldOpen);
+    menuToggle.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+    menuToggle.setAttribute('aria-label', shouldOpen ? 'Close archive menu' : 'Open archive menu');
+    navBackdrop.hidden = !shouldOpen;
+    if (shouldOpen) {
+      lastFocused = document.activeElement;
+      portalNav.setAttribute('aria-modal', 'true');
+      portalNav.setAttribute('role', 'dialog');
+      const closeOrFirst = navClose || navFocusable()[0];
+      if (closeOrFirst) closeOrFirst.focus();
+    } else {
+      portalNav.removeAttribute('aria-modal');
+      portalNav.removeAttribute('role');
+      if (lastFocused && typeof lastFocused.focus === 'function' && document.contains(lastFocused)) {
+        lastFocused.focus();
+      }
+      lastFocused = null;
+    }
+  }
+
+  function closeNav() {
+    if (navOpen) setNavOpen(false);
+  }
+
   function setTab(tab) {
     state.activeTab = tab;
     Object.entries(frames).forEach(([key, frame]) => {
@@ -162,6 +212,7 @@
       button.classList.toggle('is-active', active);
       button.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
+    if (mobileTitle) mobileTitle.textContent = TAB_LABELS[tab] || 'Family History Archive';
     if (tab === 'map' && mapFrame.contentWindow) {
       mapFrame.contentWindow.postMessage({ type: 'map-resize' }, '*');
     }
@@ -234,6 +285,7 @@
   }
 
   function showLocked() {
+    closeNav();
     portal.hidden = true;
     lockScreen.hidden = false;
     resetFrames();
@@ -330,6 +382,7 @@
   tabButtons.forEach((button) => {
     button.addEventListener('click', () => {
       const tab = button.getAttribute('data-tab');
+      closeNav();
       if (tab === 'contribute') {
         openContributeTab();
         return;
@@ -338,7 +391,44 @@
     });
   });
 
+  menuToggle.addEventListener('click', () => {
+    setNavOpen(!navOpen);
+  });
+  navClose.addEventListener('click', () => closeNav());
+  navBackdrop.addEventListener('click', () => closeNav());
+
+  document.addEventListener('keydown', (event) => {
+    if (!navOpen) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeNav();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const items = navFocusable();
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+
+  const onNavBreakpointChange = () => {
+    if (!isMobileNav()) closeNav();
+  };
+  if (typeof MOBILE_NAV_QUERY.addEventListener === 'function') {
+    MOBILE_NAV_QUERY.addEventListener('change', onNavBreakpointChange);
+  } else if (typeof MOBILE_NAV_QUERY.addListener === 'function') {
+    MOBILE_NAV_QUERY.addListener(onNavBreakpointChange);
+  }
+
   downloadPdf.addEventListener('click', async () => {
+    closeNav();
     downloadPdf.disabled = true;
     try {
       const bytes = await ensurePlain('pdf');
@@ -352,6 +442,7 @@
   });
 
   downloadGed.addEventListener('click', async () => {
+    closeNav();
     downloadGed.disabled = true;
     try {
       const bytes = await ensurePlain('ged');
@@ -364,6 +455,7 @@
   });
 
   lockButton.addEventListener('click', () => {
+    closeNav();
     clearStoredPassphrase();
     showError('');
     showLocked();
