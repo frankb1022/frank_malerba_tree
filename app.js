@@ -12,12 +12,12 @@
     const script = document.currentScript;
     if (script && script.src) {
       try {
-        return new URL(script.src, window.location.href).searchParams.get('v') || '6';
+        return new URL(script.src, window.location.href).searchParams.get('v') || '7';
       } catch {
-        return '6';
+        return '7';
       }
     }
-    return '6';
+    return '7';
   })();
 
   function assetUrl(relativePath) {
