@@ -29,6 +29,13 @@ Open the Pages URL, enter the family passphrase, and use the top bar:
 
 The locations map loads Leaflet and keyless Esri ArcGIS Online street, topographic, and satellite tiles in the browser after unlock.
 
+GitHub Pages caches `index.html`, `styles.css`, `app.js`, and the encrypted payloads for about 10 minutes. After each deploy, bump the asset version so Safari and mobile browsers do not keep an older `app.js` while loading a newer page:
+
+1. Change `?v=6` on the stylesheet and script tags in `index.html`.
+2. Keep the `ASSET_VERSION` fallback in `app.js` on the same value.
+
+`app.js` reads the version from its own script URL and appends it to every `./data/*.enc` fetch.
+
 ## Re-encrypt updated files
 
 Keep plaintext sources out of git. Put updated files in a local `private/` folder (gitignored) using these names:
@@ -86,7 +93,7 @@ SITE_PASSPHRASE=... node scripts/encrypt.mjs --only contribute.html.enc
 
 Optional: set `SITE_SOURCE_DIR` if the plaintext files live somewhere other than `private/`. Set `SITE_MAP_SOURCE` if the locations dataset is not at `private/map-locations-source.tsx`.
 
-Commit only the `.enc` blobs (and any portal code changes). Do not commit `private/`, the original HTML/PDF/GEDCOM/map source files, the destination email, or the passphrase.
+Commit only the `.enc` blobs (and any portal code changes). When portal HTML, CSS, or JavaScript changes, bump the asset version described above. Do not commit `private/`, the original HTML/PDF/GEDCOM/map source files, the destination email, or the passphrase.
 
 Each blob uses PBKDF2-SHA256 with 600,000 iterations, a random 16-byte salt, and a random 12-byte IV. The on-disk layout is:
 
