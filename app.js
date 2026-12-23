@@ -6,14 +6,31 @@
   const HEADER_LEN = 38;
   const REMEMBER_KEY = 'fha.remember.passphrase';
   const SESSION_KEY = 'fha.session.passphrase';
+  // Keep this fallback aligned with the ?v= query strings in index.html.
+  // Bump both on every deploy so Safari and other browsers fetch fresh assets.
+  const ASSET_VERSION = (() => {
+    const script = document.currentScript;
+    if (script && script.src) {
+      try {
+        return new URL(script.src, window.location.href).searchParams.get('v') || '6';
+      } catch {
+        return '6';
+      }
+    }
+    return '6';
+  })();
+
+  function assetUrl(relativePath) {
+    return `${relativePath}?v=${encodeURIComponent(ASSET_VERSION)}`;
+  }
 
   const FILES = {
-    tree: './data/tree.html.enc',
-    history: './data/history.html.enc',
-    map: './data/map.html.enc',
-    contribute: './data/contribute.html.enc',
-    pdf: './data/compendium.pdf.enc',
-    ged: './data/family.ged.enc',
+    tree: assetUrl('./data/tree.html.enc'),
+    history: assetUrl('./data/history.html.enc'),
+    map: assetUrl('./data/map.html.enc'),
+    contribute: assetUrl('./data/contribute.html.enc'),
+    pdf: assetUrl('./data/compendium.pdf.enc'),
+    ged: assetUrl('./data/family.ged.enc'),
   };
 
   const lockScreen = document.getElementById('lock-screen');

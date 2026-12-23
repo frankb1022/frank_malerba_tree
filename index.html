@@ -8,7 +8,8 @@
   <meta name="color-scheme" content="light">
   <title>Family History Archive</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./styles.css">
+  <!-- Bump ?v= together with ASSET_VERSION in app.js on every deploy so Safari picks up fresh CSS/JS. -->
+  <link rel="stylesheet" href="./styles.css?v=6">
 </head>
 <body>
   <div id="lock-screen" class="lock-screen">
@@ -66,6 +67,6 @@
   <noscript>
     <p class="noscript">This archive needs JavaScript so the encrypted files can be opened in your browser.</p>
   </noscript>
-  <script src="./app.js"></script>
+  <script src="./app.js?v=6"></script>
 </body>
 </html>
