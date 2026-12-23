@@ -1,0 +1,7 @@
+name = "family-archive-contribute"
+main = "index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+ALLOW_LOCAL_ORIGIN = "false"
+GITHUB_OWNER = "frankb1022"

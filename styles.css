@@ -293,7 +293,7 @@ h1 {
 @media (max-width: 420px) {
   .lock-card { padding: 22px 16px 18px; }
   .brand-title { font-size: 0.98rem; }
-  .nav-btn { font-size: 14px; }
+  .nav-btn { font-size: 13px; padding-left: 8px; padding-right: 8px; }
 }
 
 @media (min-width: 860px) {

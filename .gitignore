@@ -10,4 +10,9 @@ node_modules/
 family-tree.html
 family-history.html
 map.html
+contribute.html
 locations.json
+.dev.vars
+.wrangler/
+worker/.dev.vars
+worker/.wrangler/

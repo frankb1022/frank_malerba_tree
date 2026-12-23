@@ -6,13 +6,17 @@
   const HEADER_LEN = 38;
   const REMEMBER_KEY = 'fha.remember.passphrase';
   const SESSION_KEY = 'fha.session.passphrase';
+  const ARCHIVE_TOKEN_SALT = 'fha-contribute-archive-token-v1';
+  const ARCHIVE_TOKEN_ITERATIONS = 210000;
 
   const FILES = {
     tree: './data/tree.html.enc',
     history: './data/history.html.enc',
     map: './data/map.html.enc',
+    contribute: './data/contribute.html.enc',
     pdf: './data/compendium.pdf.enc',
     ged: './data/family.ged.enc',
+    config: './contribute-config.json',
   };
 
   const lockScreen = document.getElementById('lock-screen');
@@ -28,6 +32,7 @@
   const treeFrame = document.getElementById('tree-frame');
   const mapFrame = document.getElementById('map-frame');
   const historyFrame = document.getElementById('history-frame');
+  const contributeFrame = document.getElementById('contribute-frame');
   const downloadPdf = document.getElementById('download-pdf');
   const downloadGed = document.getElementById('download-ged');
   const lockButton = document.getElementById('lock-button');
@@ -36,10 +41,14 @@
     tree: treeFrame,
     map: mapFrame,
     history: historyFrame,
+    contribute: contributeFrame,
   };
 
   const state = {
     passphrase: '',
+    archiveToken: '',
+    workerUrl: '',
+    turnstileSiteKey: '',
     plain: {},
     urls: {},
     activeTab: 'tree',
@@ -65,6 +74,62 @@
 
   function bytesEqualPrefix(bytes, prefix) {
     return prefix.every((value, index) => bytes[index] === value);
+  }
+
+  function toHex(buffer) {
+    return Array.from(new Uint8Array(buffer), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  }
+
+  async function deriveArchiveToken(passphrase) {
+    const material = await crypto.subtle.importKey(
+      'raw',
+      new TextEncoder().encode(passphrase),
+      'PBKDF2',
+      false,
+      ['deriveBits'],
+    );
+    const bits = await crypto.subtle.deriveBits(
+      {
+        name: 'PBKDF2',
+        salt: new TextEncoder().encode(ARCHIVE_TOKEN_SALT),
+        iterations: ARCHIVE_TOKEN_ITERATIONS,
+        hash: 'SHA-256',
+      },
+      material,
+      256,
+    );
+    return toHex(bits);
+  }
+
+  async function loadContributeConfig() {
+    try {
+      const response = await fetch(FILES.config, { cache: 'no-store' });
+      if (!response.ok) return { workerUrl: '', turnstileSiteKey: '' };
+      const payload = await response.json();
+      return {
+        workerUrl: typeof payload.workerUrl === 'string' ? payload.workerUrl.trim() : '',
+        turnstileSiteKey: typeof payload.turnstileSiteKey === 'string' ? payload.turnstileSiteKey.trim() : '',
+      };
+    } catch {
+      return { workerUrl: '', turnstileSiteKey: '' };
+    }
+  }
+
+  function contributeTargetOrigin() {
+    return window.location.origin;
+  }
+
+  function postContributeSession() {
+    if (!contributeFrame.contentWindow || !state.archiveToken) return;
+    contributeFrame.contentWindow.postMessage(
+      {
+        type: 'contribute-session',
+        archiveToken: state.archiveToken,
+        workerUrl: state.workerUrl,
+        turnstileSiteKey: state.turnstileSiteKey,
+      },
+      contributeTargetOrigin(),
+    );
   }
 
   async function deriveKey(passphrase, salt) {
@@ -145,6 +210,9 @@
     if (tab === 'map' && mapFrame.contentWindow) {
       mapFrame.contentWindow.postMessage({ type: 'map-resize' }, '*');
     }
+    if (tab === 'contribute') {
+      postContributeSession();
+    }
   }
 
   function persistPassphrase(passphrase, remember) {
@@ -174,6 +242,9 @@
     resetFrames();
     revokeUrls();
     state.passphrase = '';
+    state.archiveToken = '';
+    state.workerUrl = '';
+    state.turnstileSiteKey = '';
     state.plain = {};
     passphraseInput.value = '';
     rememberInput.checked = false;
@@ -188,6 +259,7 @@
     mountFrame(treeFrame, 'tree', 'text/html');
     mountFrame(mapFrame, 'map', 'text/html');
     mountFrame(historyFrame, 'history', 'text/html');
+    mountFrame(contributeFrame, 'contribute', 'text/html');
     setTab('tree');
   }
 
@@ -196,18 +268,26 @@
     setUnlockBusy(true);
     try {
       const tree = await fetchAndDecrypt(passphrase, FILES.tree);
-      const [history, map] = await Promise.all([
+      const [history, map, contribute, archiveToken, config] = await Promise.all([
         fetchAndDecrypt(passphrase, FILES.history),
         fetchAndDecrypt(passphrase, FILES.map),
+        fetchAndDecrypt(passphrase, FILES.contribute),
+        deriveArchiveToken(passphrase),
+        loadContributeConfig(),
       ]);
       state.passphrase = passphrase;
+      state.archiveToken = archiveToken;
+      state.workerUrl = config.workerUrl;
+      state.turnstileSiteKey = config.turnstileSiteKey;
       state.plain.tree = tree;
       state.plain.history = history;
       state.plain.map = map;
+      state.plain.contribute = contribute;
       persistPassphrase(passphrase, remember);
       showUnlocked();
     } catch (error) {
       state.passphrase = '';
+      state.archiveToken = '';
       state.plain = {};
       if (error && error.message === 'missing-file') {
         showError('The encrypted archive files could not be loaded.');
@@ -300,6 +380,18 @@
   mapFrame.addEventListener('load', () => {
     if (state.activeTab === 'map' && mapFrame.contentWindow) {
       mapFrame.contentWindow.postMessage({ type: 'map-resize' }, '*');
+    }
+  });
+
+  contributeFrame.addEventListener('load', () => {
+    postContributeSession();
+  });
+
+  window.addEventListener('message', (event) => {
+    if (event.source !== contributeFrame.contentWindow) return;
+    if (event.origin !== window.location.origin && event.origin !== 'null') return;
+    if (event.data && event.data.type === 'contribute-ready') {
+      postContributeSession();
     }
   });
 

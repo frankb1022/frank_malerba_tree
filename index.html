@@ -15,7 +15,7 @@
     <main class="lock-card" aria-labelledby="lock-title">
       <p class="kicker">Private archive</p>
       <h1 id="lock-title">Family History Archive — Enter Passphrase</h1>
-      <p class="lede">This collection is encrypted in the browser. Enter the family passphrase to open the tree, map, history, and downloads.</p>
+      <p class="lede">This collection is encrypted in the browser. Enter the family passphrase to open the tree, map, history, contributions, and downloads.</p>
       <form id="unlock-form" autocomplete="on">
         <label class="field-label" for="passphrase">Passphrase</label>
         <div class="pass-row">
@@ -48,6 +48,7 @@
         <button type="button" class="nav-btn is-active" data-tab="tree" aria-pressed="true">Family Tree</button>
         <button type="button" class="nav-btn" data-tab="map" aria-pressed="false">Locations Map</button>
         <button type="button" class="nav-btn" data-tab="history" aria-pressed="false">Full History</button>
+        <button type="button" class="nav-btn" data-tab="contribute" aria-pressed="false">Contribute</button>
         <button type="button" class="nav-btn" id="download-pdf">Download PDF (28 pp.)</button>
         <button type="button" class="nav-btn" id="download-ged">Download GEDCOM</button>
         <button type="button" class="nav-btn lock-btn" id="lock-button">Lock</button>
@@ -58,6 +59,7 @@
       <iframe id="tree-frame" class="viewer" title="Family Tree" hidden></iframe>
       <iframe id="map-frame" class="viewer" title="Locations Map" hidden></iframe>
       <iframe id="history-frame" class="viewer" title="Full History" hidden></iframe>
+      <iframe id="contribute-frame" class="viewer" title="Contribute" hidden></iframe>
     </div>
   </div>
 

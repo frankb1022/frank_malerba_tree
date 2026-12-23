@@ -20,6 +20,7 @@ Open the Pages URL, enter the family passphrase, and use the top bar:
 - **Family Tree** — interactive tree
 - **Locations Map** — interactive map of documented places
 - **Full History** — full narrative history
+- **Contribute** — share a story, correction, or document, and review the uploaded-notes inventory
 - **Download PDF (28 pp.)** — decrypts and downloads the compendium
 - **Download GEDCOM** — decrypts and downloads the GEDCOM file
 - **Lock** — clears the remembered session and returns to the passphrase screen
@@ -37,6 +38,7 @@ Keep plaintext sources out of git. Put updated files in a local `private/` folde
 - `private/map-locations-source.tsx` or an already built `private/map.html`
 - `private/compendium.pdf`
 - `private/family.ged`
+- `private/contribute.html` (or rebuild it from the tracked template)
 
 If the map source changed, rebuild the standalone map page first:
 
@@ -44,10 +46,24 @@ If the map source changed, rebuild the standalone map page first:
 node scripts/build-map.mjs
 ```
 
+If the Contribute page or family-line labels changed, rebuild that page next:
+
+```bash
+node scripts/build-contribute.mjs
+```
+
+Real family-line labels belong in gitignored `private/contribute-branches.json`. The tracked template uses generic line names so the public repository stays free of plaintext family records.
+
 Then encrypt every payload:
 
 ```bash
 SITE_PASSPHRASE=... node scripts/encrypt.mjs
+```
+
+To encrypt only the Contribute page, without rewriting the other ciphertext files:
+
+```bash
+SITE_PASSPHRASE=... node scripts/encrypt.mjs --only contribute.html.enc
 ```
 
 The encrypt script reads the passphrase from `SITE_PASSPHRASE` only. It writes:
@@ -57,6 +73,9 @@ The encrypt script reads the passphrase from `SITE_PASSPHRASE` only. It writes:
 - `data/map.html.enc`
 - `data/compendium.pdf.enc`
 - `data/family.ged.enc`
+- `data/contribute.html.enc`
+
+The Contribute tab reads `contribute-config.json` for the Worker URL. After the Worker is deployed, paste that URL into `workerUrl`. That edit does not require re-encrypting the archive. Deployment steps are in `worker/README.md`.
 
 Optional: set `SITE_SOURCE_DIR` if the plaintext files live somewhere other than `private/`. Set `SITE_MAP_SOURCE` if the locations dataset is not at `private/map-locations-source.tsx`.
 

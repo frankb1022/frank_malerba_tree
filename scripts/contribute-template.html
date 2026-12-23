@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Contribute</title>
+  <style>
+    :root {
+      --navy: #1b2a4a;
+      --navy-deep: #121c33;
+      --ink: #1d2433;
+      --muted: #5c6578;
+      --cream: #f4ecdc;
+      --paper: #fbf6ec;
+      --gold: #c4a35a;
+      --gold-deep: #9a7a32;
+      --line: #d9ccb3;
+      --error: #8f2d2d;
+      --ok: #1f6b45;
+      --shadow: 0 12px 32px rgba(18, 28, 51, 0.1);
+      --tap: 44px;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(900px 380px at 8% -8%, rgba(196, 163, 90, 0.16), transparent 55%),
+        var(--cream);
+      color: var(--ink);
+      font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    }
+    body { padding: 16px 12px 28px; }
+    .wrap { width: min(980px, 100%); margin: 0 auto; display: grid; gap: 16px; }
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-top: 4px solid var(--gold);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 18px 16px 16px;
+    }
+    .kicker {
+      margin: 0 0 6px;
+      color: var(--gold-deep);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    h1, h2 {
+      margin: 0 0 8px;
+      color: var(--navy);
+      line-height: 1.25;
+    }
+    h1 { font-size: clamp(1.3rem, 4vw, 1.7rem); }
+    h2 { font-size: 1.15rem; }
+    .lede, .note, .hint, .status, .empty, label, input, select, textarea, button, .meta, .badge {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .lede, .note, .hint, .empty { color: var(--muted); line-height: 1.5; }
+    .lede { margin: 0 0 14px; }
+    .note {
+      margin: 0 0 16px;
+      padding: 10px 12px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-size: 14px;
+    }
+    form { display: grid; gap: 12px; }
+    .grid-2 { display: grid; gap: 12px; }
+    label { display: grid; gap: 6px; color: var(--navy); font-size: 13px; font-weight: 650; }
+    input, select, textarea {
+      width: 100%;
+      min-height: var(--tap);
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 16px;
+      font-weight: 400;
+    }
+    textarea { min-height: 140px; resize: vertical; }
+    input:focus, select:focus, textarea:focus, button:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 2px;
+    }
+    .hint { margin: 0; font-size: 13px; }
+    .file-list { margin: 0; padding-left: 18px; color: var(--ink); font-size: 14px; }
+    .hp {
+      position: absolute;
+      left: -10000px;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+    button {
+      min-height: var(--tap);
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .primary {
+      border: 0;
+      background: var(--navy);
+      color: #f8f1e3;
+    }
+    .ghost {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--navy);
+      padding: 0 14px;
+    }
+    button:disabled { opacity: 0.65; cursor: wait; }
+    .status { margin: 0; font-size: 14px; }
+    .status.ok { color: var(--ok); }
+    .status.err { color: var(--error); }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin: 12px 0;
+    }
+    .toolbar input, .toolbar select { flex: 1 1 160px; }
+    .inventory { display: grid; gap: 10px; }
+    .item {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .item h3 { margin: 0 0 6px; color: var(--navy); font-size: 1.02rem; }
+    .meta { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+    .badge {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--gold);
+      color: var(--navy);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .badge.researching { background: #fff6df; }
+    .badge.added { background: #e5f4ea; border-color: #8fbf9d; }
+    table { width: 100%; border-collapse: collapse; display: none; }
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+    }
+    th { color: var(--navy); font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; }
+    @media (min-width: 760px) {
+      body { padding: 22px 18px 32px; }
+      .card { padding: 22px 22px 18px; }
+      .grid-2 { grid-template-columns: 1fr 1fr; }
+      table { display: table; }
+      .inventory.cards { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="card" aria-labelledby="form-title">
+      <p class="kicker">Family archive</p>
+      <h1 id="form-title">Share a Story, Correction, or Document</h1>
+      <p class="lede">Send a memory, a correction, or a scan. Notes stay in a private family archive and are reviewed before anything is added to the tree.</p>
+      <p class="note">Please do not type Social Security Numbers into notes. Uploaded documents go strictly to a private family archive and are reviewed before anything is added to the site.</p>
+      <p id="setup-banner" class="note" hidden>Setup pending. The Contribute form will send notes after the archive Worker URL is added to the site config.</p>
+      <form id="contribute-form" novalidate>
+        <div class="grid-2">
+          <label>Your Name
+            <input id="submitter" name="submitter" type="text" required maxlength="120" autocomplete="name">
+          </label>
+          <label>Relationship / Connection to the Family
+            <input id="relationship" name="relationship" type="text" maxlength="160" placeholder="Child, cousin, spouse, family friend…">
+          </label>
+        </div>
+        <div class="grid-2">
+          <label>Branch / Family Line
+            <select id="branch" name="branch">
+              <!--__BRANCH_OPTIONS__-->
+              <option value="General / Multiple Lines">General / Multiple Lines</option>
+              <option value="Family line A">Family line A</option>
+              <option value="Family line B">Family line B</option>
+              <option value="Family line C">Family line C</option>
+              <option value="Family line D">Family line D</option>
+              <option value="Family line E">Family line E</option>
+              <option value="Family line F">Family line F</option>
+            </select>
+          </label>
+          <label>Person(s) or Topic
+            <input id="topic" name="topic" type="text" maxlength="180" placeholder="A person, date, place, or question">
+          </label>
+        </div>
+        <label>Notes / Statement / Correction
+          <textarea id="notes" name="notes" required maxlength="12000" placeholder="Share the story, correction, or context for the documents."></textarea>
+        </label>
+        <label>File Attachments
+          <input id="files" name="files" type="file" accept=".jpg,.jpeg,.png,.webp,.heic,.pdf,image/jpeg,image/png,image/webp,image/heic,application/pdf" multiple>
+        </label>
+        <p class="hint">JPG, PNG, WEBP, HEIC, or PDF. Max 10 MB per file, 25 MB total. Large photos are resized in the browser before upload.</p>
+        <ul id="file-list" class="file-list" hidden></ul>
+        <div class="hp">
+          <label>Website
+            <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+          </label>
+        </div>
+        <div id="turnstile-slot"></div>
+        <button type="submit" id="submit-button" class="primary">Send to the family archive</button>
+        <p id="form-status" class="status" role="status" hidden></p>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="inventory-title">
+      <p class="kicker">Private inventory</p>
+      <h2 id="inventory-title">Uploaded Notes &amp; Documents Inventory</h2>
+      <p class="lede">Every submitted note is listed here so the family can see what is waiting, what is being researched, and what has been added to the tree.</p>
+      <div class="toolbar">
+        <input id="inventory-search" type="search" placeholder="Search submitter, topic, or file" aria-label="Search inventory">
+        <select id="inventory-status" aria-label="Filter by status">
+          <option value="all">All statuses</option>
+          <option value="Submitted">Submitted</option>
+          <option value="Researching">Researching</option>
+          <option value="Added to Tree">Added to Tree</option>
+        </select>
+        <button type="button" id="refresh-button" class="ghost">Refresh</button>
+      </div>
+      <p id="inventory-status-text" class="status" hidden></p>
+      <p id="inventory-empty" class="empty">No uploaded notes yet.</p>
+      <div id="inventory-cards" class="inventory cards"></div>
+      <table id="inventory-table" hidden>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Submitter</th>
+            <th>Branch</th>
+            <th>Topic / Summary</th>
+            <th>Files</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="inventory-body"></tbody>
+      </table>
+    </section>
+  </div>
+  <script>
+    const MAX_FILE_BYTES = 10 * 1024 * 1024;
+    const MAX_TOTAL_BYTES = 25 * 1024 * 1024;
+    const MAX_EDGE = 2000;
+    const ALLOWED_EXT = new Set(["jpg", "jpeg", "png", "webp", "heic", "pdf"]);
+
+    const state = {
+      workerUrl: "",
+      turnstileSiteKey: "",
+      archiveToken: "",
+      items: [],
+      turnstileWidget: null,
+    };
+
+    const form = document.getElementById("contribute-form");
+    const submitButton = document.getElementById("submit-button");
+    const formStatus = document.getElementById("form-status");
+    const setupBanner = document.getElementById("setup-banner");
+    const fileInput = document.getElementById("files");
+    const fileList = document.getElementById("file-list");
+    const inventoryEmpty = document.getElementById("inventory-empty");
+    const inventoryCards = document.getElementById("inventory-cards");
+    const inventoryTable = document.getElementById("inventory-table");
+    const inventoryBody = document.getElementById("inventory-body");
+    const inventoryStatusText = document.getElementById("inventory-status-text");
+    const searchInput = document.getElementById("inventory-search");
+    const statusFilter = document.getElementById("inventory-status");
+    const refreshButton = document.getElementById("refresh-button");
+
+    function setStatus(el, message, kind) {
+      el.hidden = !message;
+      el.textContent = message || "";
+      el.classList.toggle("ok", kind === "ok");
+      el.classList.toggle("err", kind === "err");
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function workerReady() {
+      return Boolean(state.workerUrl);
+    }
+
+    function applySetupState() {
+      const pending = !workerReady();
+      setupBanner.hidden = !pending;
+      submitButton.disabled = pending;
+      refreshButton.disabled = pending;
+      if (pending) {
+        setStatus(inventoryStatusText, "Setup pending. Inventory will load after the archive Worker URL is configured.", "");
+        inventoryEmpty.hidden = false;
+        inventoryEmpty.textContent = "Setup pending.";
+      }
+    }
+
+    function extOf(name) {
+      const parts = String(name || "").toLowerCase().split(".");
+      return parts.length > 1 ? parts.pop() : "";
+    }
+
+    function renderSelectedFiles(files) {
+      if (!files.length) {
+        fileList.hidden = true;
+        fileList.innerHTML = "";
+        return;
+      }
+      fileList.hidden = false;
+      fileList.innerHTML = files.map((file) => "<li>" + escapeHtml(file.name) + " (" + Math.ceil(file.size / 1024) + " KB)</li>").join("");
+    }
+
+    fileInput.addEventListener("change", () => {
+      renderSelectedFiles(Array.from(fileInput.files || []));
+    });
+
+    function loadTurnstile() {
+      if (!state.turnstileSiteKey || state.turnstileWidget !== null) return;
+      const slot = document.getElementById("turnstile-slot");
+      slot.innerHTML = "";
+      const mount = document.createElement("div");
+      slot.appendChild(mount);
+      const start = () => {
+        if (!window.turnstile) return;
+        state.turnstileWidget = window.turnstile.render(mount, { sitekey: state.turnstileSiteKey });
+      };
+      if (window.turnstile) {
+        start();
+        return;
+      }
+      const script = document.createElement("script");
+      script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      script.async = true;
+      script.onload = start;
+      document.head.appendChild(script);
+    }
+
+    function readTurnstileToken() {
+      if (!state.turnstileSiteKey || !window.turnstile || state.turnstileWidget === null) return "";
+      return window.turnstile.getResponse(state.turnstileWidget) || "";
+    }
+
+    async function maybeResizeImage(file) {
+      const ext = extOf(file.name);
+      if (!file.type.startsWith("image/") || ext === "heic" || ext === "pdf") return file;
+      let bitmap;
+      try {
+        bitmap = await createImageBitmap(file);
+      } catch {
+        return file;
+      }
+      if (bitmap.width <= MAX_EDGE && bitmap.height <= MAX_EDGE) {
+        bitmap.close();
+        return file;
+      }
+      const scale = Math.min(MAX_EDGE / bitmap.width, MAX_EDGE / bitmap.height);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      const type = file.type === "image/png" ? "image/png" : "image/jpeg";
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, 0.86));
+      if (!blob) return file;
+      const nextName = type === "image/png" ? file.name : file.name.replace(/\.[^.]+$/, ".jpg");
+      return new File([blob], nextName, { type });
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = String(reader.result || "");
+          const comma = result.indexOf(",");
+          resolve(comma >= 0 ? result.slice(comma + 1) : result);
+        };
+        reader.onerror = () => reject(new Error("read-failed"));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function asciiToBase64(text) {
+      return btoa(text);
+    }
+
+    async function prepareFiles(fileListLike) {
+      const incoming = Array.from(fileListLike || []);
+      const prepared = [];
+      let total = 0;
+      for (const original of incoming) {
+        const ext = extOf(original.name);
+        if (!ALLOWED_EXT.has(ext)) {
+          throw new Error("Please attach only JPG, PNG, WEBP, HEIC, or PDF files.");
+        }
+        const file = await maybeResizeImage(original);
+        if (file.size > MAX_FILE_BYTES) {
+          throw new Error(file.name + " is larger than 10 MB.");
+        }
+        total += file.size;
+        if (total > MAX_TOTAL_BYTES) {
+          throw new Error("Attachments together are larger than 25 MB.");
+        }
+        const contentBase64 = await fileToBase64(file);
+        prepared.push({
+          name: file.name,
+          type: file.type || "application/octet-stream",
+          size: file.size,
+          contentBase64,
+          b64FileBase64: asciiToBase64(contentBase64),
+        });
+      }
+      return prepared;
+    }
+
+    function formatDate(value) {
+      if (!value) return "";
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return String(value).slice(0, 10);
+      return date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+    }
+
+    function badgeClass(status) {
+      if (status === "Researching") return "badge researching";
+      if (status === "Added to Tree") return "badge added";
+      return "badge";
+    }
+
+    function visibleItems() {
+      const q = searchInput.value.trim().toLowerCase();
+      const status = statusFilter.value;
+      return state.items.filter((item) => {
+        if (status !== "all" && item.status !== status) return false;
+        if (!q) return true;
+        const hay = [item.submitter, item.branch, item.topic, item.excerpt, (item.attachments || []).map((file) => file.name).join(" ")]
+          .join(" ")
+          .toLowerCase();
+        return hay.includes(q);
+      });
+    }
+
+    function renderInventory() {
+      const items = visibleItems();
+      inventoryCards.innerHTML = "";
+      inventoryBody.innerHTML = "";
+      if (!workerReady()) {
+        inventoryTable.hidden = true;
+        inventoryEmpty.hidden = false;
+        inventoryEmpty.textContent = "Setup pending.";
+        return;
+      }
+      if (!items.length) {
+        inventoryTable.hidden = true;
+        inventoryEmpty.hidden = false;
+        inventoryEmpty.textContent = state.items.length ? "No notes match that filter." : "No uploaded notes yet.";
+        return;
+      }
+      inventoryEmpty.hidden = true;
+      inventoryTable.hidden = false;
+      items.forEach((item) => {
+        const files = (item.attachments || []).map((file) => file.name).join(", ") || "—";
+        const card = document.createElement("article");
+        card.className = "item";
+        card.innerHTML =
+          "<h3>" + escapeHtml(item.topic || "Untitled note") + "</h3>" +
+          "<p class=\"meta\">" + escapeHtml(formatDate(item.submittedAt)) + " · " + escapeHtml(item.submitter || "Family member") + "</p>" +
+          "<p class=\"meta\">" + escapeHtml(item.branch || "General / Multiple Lines") + "</p>" +
+          "<p class=\"meta\">" + escapeHtml(item.excerpt || "") + "</p>" +
+          "<p class=\"meta\">Files: " + escapeHtml(files) + "</p>" +
+          "<span class=\"" + badgeClass(item.status) + "\">" + escapeHtml(item.status || "Submitted") + "</span>";
+        inventoryCards.appendChild(card);
+
+        const row = document.createElement("tr");
+        row.innerHTML =
+          "<td>" + escapeHtml(formatDate(item.submittedAt)) + "</td>" +
+          "<td>" + escapeHtml(item.submitter || "") + "</td>" +
+          "<td>" + escapeHtml(item.branch || "") + "</td>" +
+          "<td><strong>" + escapeHtml(item.topic || "Untitled note") + "</strong><br>" + escapeHtml(item.excerpt || "") + "</td>" +
+          "<td>" + escapeHtml(files) + "</td>" +
+          "<td><span class=\"" + badgeClass(item.status) + "\">" + escapeHtml(item.status || "Submitted") + "</span></td>";
+        inventoryBody.appendChild(row);
+      });
+    }
+
+    async function loadInventory() {
+      if (!workerReady()) {
+        applySetupState();
+        renderInventory();
+        return;
+      }
+      if (!state.archiveToken) {
+        setStatus(inventoryStatusText, "Waiting for the unlocked archive session…", "");
+        return;
+      }
+      refreshButton.disabled = true;
+      setStatus(inventoryStatusText, "Loading inventory…", "");
+      try {
+        const response = await fetch(state.workerUrl.replace(/\/$/, "") + "/inventory", {
+          headers: { "X-Archive-Token": state.archiveToken },
+        });
+        if (!response.ok) {
+          throw new Error("inventory-failed");
+        }
+        const payload = await response.json();
+        state.items = Array.isArray(payload) ? payload : (payload.items || []);
+        setStatus(inventoryStatusText, "", "");
+        renderInventory();
+      } catch {
+        setStatus(inventoryStatusText, "The inventory could not be loaded. Please try Refresh.", "err");
+      } finally {
+        refreshButton.disabled = !workerReady();
+      }
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!workerReady()) {
+        setStatus(formStatus, "Setup pending. The Contribute form is not connected yet.", "err");
+        return;
+      }
+      if (!state.archiveToken) {
+        setStatus(formStatus, "The archive session is still opening. Please wait a moment and try again.", "err");
+        return;
+      }
+      const submitter = document.getElementById("submitter").value.trim();
+      const notes = document.getElementById("notes").value.trim();
+      if (!submitter || !notes) {
+        setStatus(formStatus, "Please enter your name and the note or correction.", "err");
+        return;
+      }
+      submitButton.disabled = true;
+      setStatus(formStatus, "Uploading…", "");
+      try {
+        const files = await prepareFiles(fileInput.files);
+        const response = await fetch(state.workerUrl.replace(/\/$/, "") + "/submit", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Archive-Token": state.archiveToken,
+          },
+          body: JSON.stringify({
+            submitter,
+            relationship: document.getElementById("relationship").value.trim(),
+            branch: document.getElementById("branch").value,
+            topic: document.getElementById("topic").value.trim(),
+            notes,
+            website: document.getElementById("website").value,
+            turnstileToken: readTurnstileToken(),
+            files,
+          }),
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(payload.error || "The note could not be sent. Please try again.");
+        }
+        form.reset();
+        renderSelectedFiles([]);
+        setStatus(formStatus, "Thank you. Your note was received. Submission ID: " + (payload.id || "saved") + ".", "ok");
+        await loadInventory();
+      } catch (error) {
+        setStatus(formStatus, error && error.message ? error.message : "The note could not be sent. Please try again.", "err");
+      } finally {
+        submitButton.disabled = !workerReady();
+      }
+    });
+
+    refreshButton.addEventListener("click", () => loadInventory());
+    searchInput.addEventListener("input", renderInventory);
+    statusFilter.addEventListener("change", renderInventory);
+
+    window.addEventListener("message", (event) => {
+      if (event.source !== window.parent) return;
+      if (event.origin && event.origin !== "null" && event.origin !== window.location.origin) return;
+      const data = event.data || {};
+      if (data.type !== "contribute-session") return;
+      state.archiveToken = typeof data.archiveToken === "string" ? data.archiveToken : "";
+      state.workerUrl = typeof data.workerUrl === "string" ? data.workerUrl.trim() : "";
+      state.turnstileSiteKey = typeof data.turnstileSiteKey === "string" ? data.turnstileSiteKey.trim() : "";
+      document.body.dataset.session = state.archiveToken ? "ready" : "pending";
+      applySetupState();
+      loadTurnstile();
+      loadInventory();
+    });
+
+    function announceReady() {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: "contribute-ready" }, window.location.origin === "null" ? "*" : window.location.origin);
+      }
+    }
+
+    applySetupState();
+    announceReady();
+  </script>
+</body>
+</html>
