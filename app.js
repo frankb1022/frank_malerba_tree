@@ -11,6 +11,7 @@
     tree: './data/tree.html.enc',
     history: './data/history.html.enc',
     map: './data/map.html.enc',
+    contribute: './data/contribute.html.enc',
     pdf: './data/compendium.pdf.enc',
     ged: './data/family.ged.enc',
   };
@@ -28,6 +29,7 @@
   const treeFrame = document.getElementById('tree-frame');
   const mapFrame = document.getElementById('map-frame');
   const historyFrame = document.getElementById('history-frame');
+  const contributeFrame = document.getElementById('contribute-frame');
   const downloadPdf = document.getElementById('download-pdf');
   const downloadGed = document.getElementById('download-ged');
   const lockButton = document.getElementById('lock-button');
@@ -36,6 +38,7 @@
     tree: treeFrame,
     map: mapFrame,
     history: historyFrame,
+    contribute: contributeFrame,
   };
 
   const state = {
@@ -144,6 +147,51 @@
     });
     if (tab === 'map' && mapFrame.contentWindow) {
       mapFrame.contentWindow.postMessage({ type: 'map-resize' }, '*');
+    }
+  }
+
+  async function openContributeTab() {
+    if (!state.plain.contribute) {
+      setPortalStatus('Decrypting Contribute…');
+      try {
+        state.plain.contribute = await fetchAndDecrypt(state.passphrase, FILES.contribute);
+        mountFrame(contributeFrame, 'contribute', 'text/html');
+      } catch {
+        setPortalStatus('The Contribute page could not be decrypted.');
+        return;
+      } finally {
+        if (state.plain.contribute) setPortalStatus('');
+      }
+    } else if (!contributeFrame.getAttribute('src')) {
+      mountFrame(contributeFrame, 'contribute', 'text/html');
+    }
+    setTab('contribute');
+  }
+
+  function openMailto(url) {
+    if (typeof url !== 'string' || !url.startsWith('mailto:')) return;
+    const link = document.createElement('a');
+    link.href = url;
+    link.rel = 'noopener';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }
+
+  async function copyFromContribute(text) {
+    if (typeof text !== 'string') return;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.left = '-9999px';
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand('copy');
+      area.remove();
     }
   }
 
@@ -263,7 +311,14 @@
   });
 
   tabButtons.forEach((button) => {
-    button.addEventListener('click', () => setTab(button.getAttribute('data-tab')));
+    button.addEventListener('click', () => {
+      const tab = button.getAttribute('data-tab');
+      if (tab === 'contribute') {
+        openContributeTab();
+        return;
+      }
+      setTab(tab);
+    });
   });
 
   downloadPdf.addEventListener('click', async () => {
@@ -300,6 +355,18 @@
   mapFrame.addEventListener('load', () => {
     if (state.activeTab === 'map' && mapFrame.contentWindow) {
       mapFrame.contentWindow.postMessage({ type: 'map-resize' }, '*');
+    }
+  });
+
+  window.addEventListener('message', (event) => {
+    if (event.source !== contributeFrame.contentWindow) return;
+    if (event.origin !== window.location.origin && event.origin !== 'null') return;
+    const data = event.data || {};
+    if (data.type === 'contribute-mailto') {
+      openMailto(data.url);
+    }
+    if (data.type === 'contribute-copy') {
+      copyFromContribute(data.text);
     }
   });
 

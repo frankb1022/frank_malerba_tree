@@ -11,6 +11,10 @@
  *   map.html
  *   compendium.pdf
  *   family.ged
+ *   contribute.html
+ *
+ * Pass --only contribute.html.enc to encrypt a single payload without
+ * rewriting the other ciphertext files.
  */
 
 import { webcrypto } from 'node:crypto';
@@ -38,7 +42,24 @@ const PAYLOADS = [
   { sources: ['map.html'], dest: 'map.html.enc' },
   { sources: ['compendium.pdf', 'family-history-compendium.pdf'], dest: 'compendium.pdf.enc' },
   { sources: ['family.ged', 'family-history.ged'], dest: 'family.ged.enc' },
+  { sources: ['contribute.html'], dest: 'contribute.html.enc', optional: true },
 ];
+
+function selectedPayloads() {
+  const onlyIndex = process.argv.indexOf('--only');
+  if (onlyIndex < 0) return PAYLOADS;
+  const dest = process.argv[onlyIndex + 1];
+  if (!dest) {
+    console.error('Pass a destination name after --only, for example contribute.html.enc');
+    process.exit(1);
+  }
+  const match = PAYLOADS.filter((payload) => payload.dest === dest || payload.dest === `${dest}.enc`);
+  if (!match.length) {
+    console.error(`Unknown payload for --only: ${dest}`);
+    process.exit(1);
+  }
+  return match.map((payload) => ({ ...payload, optional: false }));
+}
 
 function requirePassphrase() {
   const passphrase = process.env.SITE_PASSPHRASE;
@@ -139,9 +160,13 @@ async function main() {
   const passphrase = requirePassphrase();
   await mkdir(OUT_DIR, { recursive: true });
 
-  for (const payload of PAYLOADS) {
+  for (const payload of selectedPayloads()) {
     const sourcePath = await firstExisting(SOURCE_DIR, payload.sources);
     if (!sourcePath) {
+      if (payload.optional) {
+        console.log(`Skipping ${payload.dest}; no source file in ${SOURCE_DIR}.`);
+        continue;
+      }
       console.error(
         `Missing source for ${payload.dest}. Looked in ${SOURCE_DIR} for: ${payload.sources.join(', ')}`,
       );

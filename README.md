@@ -1,6 +1,6 @@
 # Family History Archive
 
-Passphrase-protected static family history portal for GitHub Pages. The repository is public, so the tree, locations map, narrative history, PDF compendium, and GEDCOM file are stored only as AES-256-GCM ciphertext. The browser decrypts them after a visitor enters the family passphrase. Nothing in this repository contains the passphrase or the plaintext records.
+Passphrase-protected static family history portal for GitHub Pages. The repository is public, so the tree, locations map, narrative history, Contribute page, PDF compendium, and GEDCOM file are stored only as AES-256-GCM ciphertext. The browser decrypts them after a visitor enters the family passphrase. Nothing in this repository contains the passphrase or the plaintext records.
 
 ## Turn on GitHub Pages
 
@@ -20,6 +20,7 @@ Open the Pages URL, enter the family passphrase, and use the top bar:
 - **Family Tree** — interactive tree
 - **Locations Map** — interactive map of documented places
 - **Full History** — full narrative history
+- **Contribute** — share a story, correction, or document by email, and review the family submission log
 - **Download PDF (28 pp.)** — decrypts and downloads the compendium
 - **Download GEDCOM** — decrypts and downloads the GEDCOM file
 - **Lock** — clears the remembered session and returns to the passphrase screen
@@ -37,11 +38,29 @@ Keep plaintext sources out of git. Put updated files in a local `private/` folde
 - `private/map-locations-source.tsx` or an already built `private/map.html`
 - `private/compendium.pdf`
 - `private/family.ged`
+- `private/contribute.html` (or rebuild it from the tracked template)
+- `private/submissions-log.json`
+- `private/contribute-branches.json`
 
 If the map source changed, rebuild the standalone map page first:
 
 ```bash
 node scripts/build-map.mjs
+```
+
+If the Contribute page, destination mailbox, family-branch labels, or submission log changed, rebuild that page next:
+
+```bash
+CONTRIBUTE_EMAIL=... node scripts/build-contribute.mjs
+```
+
+`CONTRIBUTE_EMAIL` is read from the environment only. Keep the destination address, family-branch labels, and log entries in gitignored `private/` files. The tracked template contains placeholders, not those values.
+
+To add a later submission, append one object to `private/submissions-log.json` with `date`, `submittedBy`, `branch`, `topic`, `notes`, `attachments`, `status` (`Received`, `Researching`, or `Added to Tree`), and `outcome`. Then rebuild and re-encrypt:
+
+```bash
+CONTRIBUTE_EMAIL=... node scripts/build-contribute.mjs
+SITE_PASSPHRASE=... node scripts/encrypt.mjs --only contribute.html.enc
 ```
 
 Then encrypt every payload:
@@ -57,10 +76,17 @@ The encrypt script reads the passphrase from `SITE_PASSPHRASE` only. It writes:
 - `data/map.html.enc`
 - `data/compendium.pdf.enc`
 - `data/family.ged.enc`
+- `data/contribute.html.enc`
+
+To encrypt only the Contribute page, without rewriting the other ciphertext files:
+
+```bash
+SITE_PASSPHRASE=... node scripts/encrypt.mjs --only contribute.html.enc
+```
 
 Optional: set `SITE_SOURCE_DIR` if the plaintext files live somewhere other than `private/`. Set `SITE_MAP_SOURCE` if the locations dataset is not at `private/map-locations-source.tsx`.
 
-Commit only the `.enc` blobs (and any portal code changes). Do not commit `private/`, the original HTML/PDF/GEDCOM/map source files, or the passphrase.
+Commit only the `.enc` blobs (and any portal code changes). Do not commit `private/`, the original HTML/PDF/GEDCOM/map source files, the destination email, or the passphrase.
 
 Each blob uses PBKDF2-SHA256 with 600,000 iterations, a random 16-byte salt, and a random 12-byte IV. The on-disk layout is:
 
