@@ -11,7 +11,7 @@
  *   map.html
  *   compendium.pdf
  *   family.ged
- *   contribute.html
+ *   contribute.json
  *
  * Pass --only contribute.html.enc to encrypt a single payload without
  * rewriting the other ciphertext files.
@@ -42,7 +42,7 @@ const PAYLOADS = [
   { sources: ['map.html'], dest: 'map.html.enc' },
   { sources: ['compendium.pdf', 'family-history-compendium.pdf'], dest: 'compendium.pdf.enc' },
   { sources: ['family.ged', 'family-history.ged'], dest: 'family.ged.enc' },
-  { sources: ['contribute.html'], dest: 'contribute.html.enc', optional: true },
+  { sources: ['contribute.json', 'contribute.html'], dest: 'contribute.html.enc', optional: true },
 ];
 
 function selectedPayloads() {

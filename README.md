@@ -20,7 +20,7 @@ Open the Pages URL, enter the family passphrase, and use the top bar:
 - **Family Tree** — interactive tree
 - **Locations Map** — interactive map of documented places
 - **Full History** — full narrative history
-- **Contribute** — share a story, correction, or document by email, and review the family submission log
+- **Contribute** — email corrections, missing relatives, dates, places, stories, photos, or scanned records, and review the family submission log
 - **Download PDF (30 pp.)** — decrypts and downloads the compendium
 - **Download GEDCOM** — decrypts and downloads the GEDCOM file
 - **Lock** — clears the remembered session and returns to the passphrase screen
@@ -33,7 +33,7 @@ The locations map loads Leaflet and keyless Esri ArcGIS Online street, topograph
 
 GitHub Pages caches `index.html`, `styles.css`, `app.js`, and the encrypted payloads for about 10 minutes. After each deploy, bump the asset version so Safari and mobile browsers do not keep an older `app.js` while loading a newer page:
 
-1. Change `?v=8` on the stylesheet and script tags in `index.html`.
+1. Change `?v=10` on the stylesheet and script tags in `index.html`.
 2. Keep the `ASSET_VERSION` fallback in `app.js` on the same value.
 
 `app.js` reads the version from its own script URL and appends it to every `./data/*.enc` fetch.
@@ -47,7 +47,7 @@ Keep plaintext sources out of git. Put updated files in a local `private/` folde
 - `private/map-locations-source.tsx` or an already built `private/map.html`
 - `private/compendium.pdf`
 - `private/family.ged`
-- `private/contribute.html` (or rebuild it from the tracked template)
+- `private/contribute.json` (or rebuild it from the gitignored sources)
 - `private/submissions-log.json`
 - `private/contribute-branches.json`
 
@@ -57,13 +57,13 @@ If the map source changed, rebuild the standalone map page first:
 node scripts/build-map.mjs
 ```
 
-If the Contribute page, destination mailbox, family-branch labels, or submission log changed, rebuild that page next:
+If the Contribute destination mailbox, family-branch labels, or submission log changed, rebuild that config next:
 
 ```bash
 CONTRIBUTE_EMAIL=... node scripts/build-contribute.mjs
 ```
 
-`CONTRIBUTE_EMAIL` is read from the environment only. Keep the destination address, family-branch labels, and log entries in gitignored `private/` files. The tracked template contains placeholders, not those values.
+`CONTRIBUTE_EMAIL` is read from the environment only. Keep the destination address, family-branch labels, and log entries in gitignored `private/` files. Tracked portal code contains no destination address.
 
 To add a later submission, append one object to `private/submissions-log.json` with `date`, `submittedBy`, `branch`, `topic`, `notes`, `attachments`, `status` (`Received`, `Researching`, or `Added to Tree`), and `outcome`. Then rebuild and re-encrypt:
 
@@ -87,7 +87,7 @@ The encrypt script reads the passphrase from `SITE_PASSPHRASE` only. It writes:
 - `data/family.ged.enc`
 - `data/contribute.html.enc`
 
-To encrypt only the Contribute page, without rewriting the other ciphertext files:
+To encrypt only the Contribute payload, without rewriting the other ciphertext files:
 
 ```bash
 SITE_PASSPHRASE=... node scripts/encrypt.mjs --only contribute.html.enc
