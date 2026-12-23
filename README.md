@@ -26,7 +26,7 @@ Open the Pages URL, enter the family passphrase, and use the top bar:
 
 **Remember on this device** stores the passphrase in that browser’s `localStorage` only. **Lock** removes it.
 
-The locations map loads Leaflet and free OpenStreetMap / CartoDB Voyager tiles in the browser after unlock.
+The locations map loads Leaflet and keyless Esri ArcGIS Online street, topographic, and satellite tiles in the browser after unlock.
 
 ## Re-encrypt updated files
 

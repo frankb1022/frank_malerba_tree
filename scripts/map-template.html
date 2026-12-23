@@ -238,6 +238,7 @@
     }
 
     function renderMarkers() {
+      if (!map) return;
       markers.forEach((marker) => marker.remove());
       markers.clear();
       const places = visiblePlaces();
@@ -306,37 +307,60 @@
       });
     }
 
+    let chromeReady = false;
+
+    function mapHasSize() {
+      const el = document.getElementById("map");
+      return Boolean(el && el.clientWidth > 40 && el.clientHeight > 40);
+    }
+
+    function refreshMap() {
+      if (!map) {
+        startMap();
+        return;
+      }
+      map.invalidateSize();
+      fitVisible(visiblePlaces());
+    }
+
     function startMap() {
+      if (!chromeReady) {
+        buildChrome();
+        chromeReady = true;
+      }
+      if (map) {
+        refreshMap();
+        return;
+      }
       if (typeof L === "undefined") {
         document.getElementById("map").textContent = "The map library could not be loaded.";
         return;
       }
+      if (!mapHasSize()) return;
       map = L.map("map", { zoomControl: true, worldCopyJump: true }).setView([30, -20], 2);
-      const voyager = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-        attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
-        subdomains: "abcd",
-        maxZoom: 19
+      const street = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+        attribution: "Tiles &copy; Esri",
+        maxZoom: 18
       });
-      const osm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "&copy; OpenStreetMap contributors",
-        maxZoom: 19
+      const topo = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}", {
+        attribution: "Tiles &copy; Esri",
+        maxZoom: 18
       });
-      voyager.addTo(map);
-      L.control.layers({ "CartoDB Voyager": voyager, "OpenStreetMap": osm }).addTo(map);
-      buildChrome();
+      const satellite = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+        attribution: "Tiles &copy; Esri",
+        maxZoom: 18
+      });
+      street.addTo(map);
+      L.control.layers({ "Street Map": street, "Topographic": topo, "Satellite": satellite }).addTo(map);
       renderMarkers();
       window.__MAP_READY = true;
       window.__LEAFLET_MAP = map;
-      setTimeout(() => map.invalidateSize(), 50);
+      setTimeout(() => refreshMap(), 50);
     }
 
-    window.addEventListener("resize", () => {
-      if (map) map.invalidateSize();
-    });
+    window.addEventListener("resize", refreshMap);
     window.addEventListener("message", (event) => {
-      if (event.data && event.data.type === "map-resize" && map) {
-        map.invalidateSize();
-      }
+      if (event.data && event.data.type === "map-resize") refreshMap();
     });
 
     if (document.readyState === "loading") {
