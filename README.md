@@ -25,13 +25,15 @@ Open the Pages URL, enter the family passphrase, and use the top bar:
 - **Download GEDCOM** — decrypts and downloads the GEDCOM file
 - **Lock** — clears the remembered session and returns to the passphrase screen
 
+On a wide screen those actions stay in the top bar. On a narrow or portrait phone the top bar shrinks to a single row with a menu button and the current section name. Open the menu to reach the same archive actions in a side drawer. In the Family Tree view, search and filters sit behind a **Filters** button so the tree can use most of the portrait screen.
+
 **Remember on this device** stores the passphrase in that browser’s `localStorage` only. **Lock** removes it.
 
 The locations map loads Leaflet and keyless Esri ArcGIS Online street, topographic, and satellite tiles in the browser after unlock.
 
 GitHub Pages caches `index.html`, `styles.css`, `app.js`, and the encrypted payloads for about 10 minutes. After each deploy, bump the asset version so Safari and mobile browsers do not keep an older `app.js` while loading a newer page:
 
-1. Change `?v=7` on the stylesheet and script tags in `index.html`.
+1. Change `?v=8` on the stylesheet and script tags in `index.html`.
 2. Keep the `ASSET_VERSION` fallback in `app.js` on the same value.
 
 `app.js` reads the version from its own script URL and appends it to every `./data/*.enc` fetch.
