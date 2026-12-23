@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Locations Map</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    :root {
+      --navy: #1b2a4a;
+      --ink: #1d2433;
+      --muted: #5c6578;
+      --cream: #f4ecdc;
+      --paper: #fbf6ec;
+      --gold: #c4a35a;
+      --line: #d9ccb3;
+      --bp: #1f6feb;
+      --bm: #0e8a8a;
+      --jp: #b35900;
+      --jm: #8250df;
+      --couple: #1b2a4a;
+      --tap: 44px;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--cream);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100%;
+      overflow: hidden;
+    }
+    header {
+      flex: 0 0 auto;
+      padding: 10px 12px 8px;
+      background: var(--paper);
+      border-bottom: 1px solid var(--line);
+    }
+    h1 {
+      margin: 0 0 4px;
+      color: var(--navy);
+      font-family: Palatino, Georgia, serif;
+      font-size: 1.15rem;
+    }
+    .sub { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+    .toolbar, .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .filters { margin-top: 8px; }
+    button, select, input {
+      font: inherit;
+      min-height: var(--tap);
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--navy);
+    }
+    button {
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+    button.on {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #f8f1e3;
+    }
+    select, input[type=search] {
+      padding: 8px 10px;
+      font-size: 16px;
+    }
+    input[type=search] { flex: 1 1 180px; min-width: 0; }
+    select { flex: 1 1 160px; }
+    .count { color: var(--muted); font-size: 13px; }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .swatch {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: -1px;
+    }
+    #map {
+      flex: 1 1 auto;
+      min-height: 240px;
+      width: 100%;
+    }
+    .leaflet-popup-content { margin: 10px 12px; min-width: 180px; max-width: 280px; }
+    .popup h2 { margin: 0 0 6px; font-size: 16px; color: var(--navy); }
+    .popup p { margin: 4px 0; font-size: 13px; line-height: 1.4; }
+    .badge {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--gold);
+      color: var(--navy);
+      font-size: 12px;
+    }
+    .empty {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      z-index: 500;
+      padding: 10px 12px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    @media (max-width: 700px) {
+      h1 { font-size: 1.05rem; }
+      .sub { display: none; }
+      header { padding: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Locations Map</h1>
+    <p class="sub">Tap a pin for place, lineage, evidence, and the people or events tied to it.</p>
+    <div class="toolbar" id="views"></div>
+    <div class="filters">
+      <select id="branch" aria-label="Filter by branch"></select>
+      <input id="search" type="search" placeholder="Search places, people, or lines" aria-label="Search locations">
+      <span class="count" id="count"></span>
+    </div>
+    <div class="legend" id="legend"></div>
+  </header>
+  <div id="map" role="application" aria-label="Family locations map"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const PLACES = /*__PLACES_JSON__*/[];
+    const BRANCH_LABEL = /*__BRANCH_LABEL_JSON__*/{
+      bp: "Paternal line A",
+      bm: "Maternal line A",
+      jp: "Paternal line B",
+      jm: "Maternal line B",
+      couple: "Shared household"
+    };
+    const BRANCH_COLOR = {
+      bp: "#1f6feb",
+      bm: "#0e8a8a",
+      jp: "#b35900",
+      jm: "#8250df",
+      couple: "#1b2a4a"
+    };
+    const VIEWS = [
+      { id: "all", label: "Full View" },
+      { id: "east", label: "U.S. / East & Midwest" },
+      { id: "ca", label: "California" },
+      { id: "eu", label: "Continental Europe" }
+    ];
+
+    const state = { view: "all", branch: "all", query: "" };
+    const markers = new Map();
+    let map;
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function branchText(branches) {
+      return branches.map((b) => BRANCH_LABEL[b] || b).join("; ");
+    }
+
+    function primaryBranch(place) {
+      return place.branches[0] || "couple";
+    }
+
+    function isCalifornia(place) {
+      return /california/i.test(place.name + " " + place.where) || place.lng <= -114;
+    }
+
+    function inView(place) {
+      if (state.view === "all") return true;
+      if (state.view === "eu") return place.zone === "eu";
+      if (state.view === "ca") return place.zone === "us" && isCalifornia(place);
+      if (state.view === "east") return place.zone === "us" && !isCalifornia(place);
+      return true;
+    }
+
+    function inBranch(place) {
+      return state.branch === "all" || place.branches.includes(state.branch);
+    }
+
+    function inSearch(place) {
+      const q = state.query.trim().toLowerCase();
+      if (!q) return true;
+      return [place.name, place.where, place.line, place.people, place.evidence, branchText(place.branches)]
+        .join(" ")
+        .toLowerCase()
+        .includes(q);
+    }
+
+    function visiblePlaces() {
+      return PLACES.filter((place) => inView(place) && inBranch(place) && inSearch(place));
+    }
+
+    function popupHtml(place) {
+      const approx = place.approx ? "<p><strong>Placement:</strong> " + escapeHtml(place.approx) + "</p>" : "";
+      return (
+        '<div class="popup">' +
+        "<h2>" + escapeHtml(place.name) + "</h2>" +
+        "<p>" + escapeHtml(place.where) + "</p>" +
+        "<p><strong>Lineage:</strong> " + escapeHtml(branchText(place.branches)) + " · " + escapeHtml(place.line) + "</p>" +
+        "<p><strong>People & events:</strong> " + escapeHtml(place.people) + "</p>" +
+        '<span class="badge">' + escapeHtml(place.evidence) + "</span>" +
+        approx +
+        "</div>"
+      );
+    }
+
+    function fitVisible(places) {
+      if (!places.length) return;
+      const bounds = L.latLngBounds(places.map((place) => [place.lat, place.lng]));
+      map.fitBounds(bounds.pad(0.18), { maxZoom: state.view === "ca" ? 9 : 6, animate: false });
+    }
+
+    function renderMarkers() {
+      markers.forEach((marker) => marker.remove());
+      markers.clear();
+      const places = visiblePlaces();
+      places.forEach((place) => {
+        const color = BRANCH_COLOR[primaryBranch(place)] || "#1b2a4a";
+        const marker = L.circleMarker([place.lat, place.lng], {
+          radius: 8,
+          color: "#fff",
+          weight: 2,
+          fillColor: color,
+          fillOpacity: 0.92
+        }).addTo(map);
+        marker.bindPopup(popupHtml(place), { maxWidth: 300 });
+        marker.on("click", () => marker.openPopup());
+        markers.set(place.id, marker);
+      });
+      document.getElementById("count").textContent = places.length + " of " + PLACES.length + " places";
+      window.__MARKER_COUNT = places.length;
+      window.__PLACE_COUNT = PLACES.length;
+      fitVisible(places);
+    }
+
+    function setView(id) {
+      state.view = id;
+      document.querySelectorAll("#views button").forEach((button) => {
+        button.classList.toggle("on", button.dataset.view === id);
+      });
+      renderMarkers();
+    }
+
+    function buildChrome() {
+      const views = document.getElementById("views");
+      VIEWS.forEach((view) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.view = view.id;
+        button.textContent = view.label;
+        if (view.id === "all") button.classList.add("on");
+        button.addEventListener("click", () => setView(view.id));
+        views.appendChild(button);
+      });
+
+      const branch = document.getElementById("branch");
+      const options = [["all", "All branches"]].concat(Object.entries(BRANCH_LABEL));
+      options.forEach(([value, label]) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = label;
+        branch.appendChild(option);
+      });
+      branch.addEventListener("change", () => {
+        state.branch = branch.value;
+        renderMarkers();
+      });
+
+      document.getElementById("search").addEventListener("input", (event) => {
+        state.query = event.target.value;
+        renderMarkers();
+      });
+
+      const legend = document.getElementById("legend");
+      Object.entries(BRANCH_LABEL).forEach(([key, label]) => {
+        const item = document.createElement("span");
+        item.innerHTML = '<i class="swatch" style="background:' + BRANCH_COLOR[key] + '"></i>' + label;
+        legend.appendChild(item);
+      });
+    }
+
+    function startMap() {
+      if (typeof L === "undefined") {
+        document.getElementById("map").textContent = "The map library could not be loaded.";
+        return;
+      }
+      map = L.map("map", { zoomControl: true, worldCopyJump: true }).setView([30, -20], 2);
+      const voyager = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+        attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
+        subdomains: "abcd",
+        maxZoom: 19
+      });
+      const osm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors",
+        maxZoom: 19
+      });
+      voyager.addTo(map);
+      L.control.layers({ "CartoDB Voyager": voyager, "OpenStreetMap": osm }).addTo(map);
+      buildChrome();
+      renderMarkers();
+      window.__MAP_READY = true;
+      window.__LEAFLET_MAP = map;
+      setTimeout(() => map.invalidateSize(), 50);
+    }
+
+    window.addEventListener("resize", () => {
+      if (map) map.invalidateSize();
+    });
+    window.addEventListener("message", (event) => {
+      if (event.data && event.data.type === "map-resize" && map) {
+        map.invalidateSize();
+      }
+    });
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", startMap);
+    } else {
+      startMap();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+# Never commit plaintext family sources or local secrets
+private/
+uploads/
+.env
+.env.*
+node_modules/
+*.ged
+*.pdf
+*.tsx
+family-tree.html
+family-history.html
+map.html
+locations.json
