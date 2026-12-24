@@ -34,7 +34,7 @@ The locations map loads Leaflet and keyless Esri ArcGIS Online street, topograph
 
 GitHub Pages caches `index.html`, `styles.css`, `app.js`, and the encrypted payloads for about 10 minutes. After each deploy, bump the asset version so Safari and mobile browsers do not keep an older `app.js` while loading a newer page:
 
-1. Change `?v=18` on the stylesheet and script tags in `index.html`.
+1. Change `?v=19` on the stylesheet and script tags in `index.html`.
 2. Keep the `ASSET_VERSION` fallback in `app.js` on the same value.
 
 `app.js` reads the version from its own script URL and appends it to every `./data/*.enc` fetch.
