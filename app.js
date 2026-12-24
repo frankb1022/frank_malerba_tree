@@ -27,12 +27,12 @@
     const script = document.currentScript;
     if (script && script.src) {
       try {
-        return new URL(script.src, window.location.href).searchParams.get('v') || '15';
+        return new URL(script.src, window.location.href).searchParams.get('v') || '16';
       } catch {
-        return '15';
+        return '16';
       }
     }
-    return '15';
+    return '16';
   })();
 
   function assetUrl(relativePath) {
@@ -41,6 +41,7 @@
 
   const FILES = {
     tree: assetUrl('./data/tree.html.enc'),
+    heritage: assetUrl('./data/heritage.html.enc'),
     history: assetUrl('./data/history.html.enc'),
     map: assetUrl('./data/map.html.enc'),
     contribute: assetUrl('./data/contribute.html.enc'),
@@ -59,6 +60,7 @@
   const unlockStatus = document.getElementById('unlock-status');
   const portalStatus = document.getElementById('portal-status');
   const treeFrame = document.getElementById('tree-frame');
+  const heritageFrame = document.getElementById('heritage-frame');
   const mapFrame = document.getElementById('map-frame');
   const historyFrame = document.getElementById('history-frame');
   const contributePanel = document.getElementById('contribute-panel');
@@ -79,11 +81,13 @@
   const tabButtons = Array.from(document.querySelectorAll('[data-tab]'));
   const frames = {
     tree: treeFrame,
+    heritage: heritageFrame,
     map: mapFrame,
     history: historyFrame,
   };
   const TAB_LABELS = {
     tree: 'Family Tree',
+    heritage: 'Heritage',
     map: 'Locations Map',
     history: 'Full History',
     contribute: 'Contribute',
@@ -98,6 +102,7 @@
     plain: {},
     urls: {},
     contribute: null,
+    gedcomText: '',
     activeTab: 'tree',
   };
 
@@ -188,6 +193,19 @@
     frame.src = url;
   }
 
+  function gedcomTextFromPlain() {
+    if (state.gedcomText) return state.gedcomText;
+    if (!state.plain.ged) return '';
+    state.gedcomText = new TextDecoder('utf-8').decode(state.plain.ged);
+    return state.gedcomText;
+  }
+
+  function postGedcomToHeritage() {
+    const gedcom = gedcomTextFromPlain();
+    if (!gedcom || !heritageFrame.contentWindow) return;
+    heritageFrame.contentWindow.postMessage({ type: 'LOAD_GEDCOM', gedcom }, '*');
+  }
+
   function isMobileNav() {
     return MOBILE_NAV_QUERY.matches;
   }
@@ -238,6 +256,9 @@
     if (mobileTitle) mobileTitle.textContent = TAB_LABELS[tab] || 'Family History Archive';
     if (tab === 'map' && mapFrame.contentWindow) {
       mapFrame.contentWindow.postMessage({ type: 'map-resize' }, '*');
+    }
+    if (tab === 'heritage') {
+      postGedcomToHeritage();
     }
   }
 
@@ -415,6 +436,7 @@
     clearContributeCard();
     state.passphrase = '';
     state.plain = {};
+    state.gedcomText = '';
     passphraseInput.value = '';
     rememberInput.checked = false;
     setUnlockBusy(false);
@@ -426,6 +448,7 @@
     lockScreen.hidden = true;
     portal.hidden = false;
     mountFrame(treeFrame, 'tree', 'text/html');
+    mountFrame(heritageFrame, 'heritage', 'text/html');
     mountFrame(mapFrame, 'map', 'text/html');
     mountFrame(historyFrame, 'history', 'text/html');
     setTab('tree');
@@ -436,19 +459,25 @@
     setUnlockBusy(true);
     try {
       const tree = await fetchAndDecrypt(passphrase, FILES.tree);
-      const [history, map] = await Promise.all([
+      const [heritage, history, map, ged] = await Promise.all([
+        fetchAndDecrypt(passphrase, FILES.heritage),
         fetchAndDecrypt(passphrase, FILES.history),
         fetchAndDecrypt(passphrase, FILES.map),
+        fetchAndDecrypt(passphrase, FILES.ged),
       ]);
       state.passphrase = passphrase;
       state.plain.tree = tree;
+      state.plain.heritage = heritage;
       state.plain.history = history;
       state.plain.map = map;
+      state.plain.ged = ged;
+      state.gedcomText = new TextDecoder('utf-8').decode(ged);
       persistPassphrase(passphrase, remember);
       showUnlocked();
     } catch (error) {
       state.passphrase = '';
       state.plain = {};
+      state.gedcomText = '';
       if (error && error.message === 'missing-file') {
         showError('The encrypted archive files could not be loaded.');
       } else {
@@ -613,6 +642,29 @@
     if (state.activeTab === 'map' && mapFrame.contentWindow) {
       mapFrame.contentWindow.postMessage({ type: 'map-resize' }, '*');
     }
+  });
+
+  heritageFrame.addEventListener('load', () => {
+    postGedcomToHeritage();
+  });
+
+  window.addEventListener('message', async (event) => {
+    if (!heritageFrame.contentWindow || event.source !== heritageFrame.contentWindow) return;
+    const data = event.data;
+    if (!data || data.type !== 'REQUEST_GEDCOM') return;
+    if (!gedcomTextFromPlain() && state.passphrase) {
+      try {
+        setPortalStatus('Decrypting Heritage data…');
+        state.plain.ged = await fetchAndDecrypt(state.passphrase, FILES.ged);
+        state.gedcomText = new TextDecoder('utf-8').decode(state.plain.ged);
+      } catch {
+        setPortalStatus('The Heritage charts could not load the GEDCOM file.');
+        return;
+      } finally {
+        if (state.gedcomText) setPortalStatus('');
+      }
+    }
+    postGedcomToHeritage();
   });
 
   const remembered = localStorage.getItem(REMEMBER_KEY);

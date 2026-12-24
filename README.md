@@ -1,6 +1,6 @@
 # Family History Archive
 
-Passphrase-protected static family history portal for GitHub Pages. The repository is public, so the tree, locations map, narrative history, Contribute page, PDF compendium, and GEDCOM file are stored only as AES-256-GCM ciphertext. The browser decrypts them after a visitor enters the family passphrase. Nothing in this repository contains the passphrase or the plaintext records.
+Passphrase-protected static family history portal for GitHub Pages. The repository is public, so the tree, heritage charts, locations map, narrative history, Contribute page, PDF compendium, and GEDCOM file are stored only as AES-256-GCM ciphertext. The browser decrypts them after a visitor enters the family passphrase. Nothing in this repository contains the passphrase or the plaintext records.
 
 ## Turn on GitHub Pages
 
@@ -18,6 +18,7 @@ Search engines are discouraged with `robots.txt` and a `noindex, nofollow` robot
 Open the Pages URL, enter the family passphrase, and use the top bar:
 
 - **Family Tree** — interactive tree
+- **Heritage** — pie charts and summaries calculated in the browser from the decrypted GEDCOM file
 - **Locations Map** — interactive map of documented places
 - **Full History** — full narrative history
 - **Contribute** — email corrections, missing relatives, dates, places, stories, photos, or scanned records, and review the family submission log
@@ -33,7 +34,7 @@ The locations map loads Leaflet and keyless Esri ArcGIS Online street, topograph
 
 GitHub Pages caches `index.html`, `styles.css`, `app.js`, and the encrypted payloads for about 10 minutes. After each deploy, bump the asset version so Safari and mobile browsers do not keep an older `app.js` while loading a newer page:
 
-1. Change `?v=11` on the stylesheet and script tags in `index.html`.
+1. Change `?v=16` on the stylesheet and script tags in `index.html`.
 2. Keep the `ASSET_VERSION` fallback in `app.js` on the same value.
 
 `app.js` reads the version from its own script URL and appends it to every `./data/*.enc` fetch.
@@ -44,6 +45,7 @@ Keep plaintext sources out of git. Put updated files in a local `private/` folde
 
 - `private/family-tree.html`
 - `private/family-history.html`
+- `private/heritage.html`
 - `private/map-locations-source.tsx` or an already built `private/map.html`
 - `private/compendium.pdf`
 - `private/family.ged`
@@ -81,11 +83,14 @@ SITE_PASSPHRASE=... node scripts/encrypt.mjs
 The encrypt script reads the passphrase from `SITE_PASSPHRASE` only. It writes:
 
 - `data/tree.html.enc`
+- `data/heritage.html.enc`
 - `data/history.html.enc`
 - `data/map.html.enc`
 - `data/compendium.pdf.enc`
 - `data/family.ged.enc`
 - `data/contribute.html.enc`
+
+After unlock, the portal decrypts `data/heritage.html.enc` and `data/family.ged.enc`, mounts the Heritage page in its tab, and posts the GEDCOM text into that iframe. The Heritage page can also request the GEDCOM with a `REQUEST_GEDCOM` message if it loads before the parent posts `LOAD_GEDCOM`. Updating `data/family.ged.enc` is enough for the Heritage charts to recalculate on the next unlock.
 
 To encrypt only the Contribute payload, without rewriting the other ciphertext files:
 

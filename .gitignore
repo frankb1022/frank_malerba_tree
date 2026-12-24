@@ -9,6 +9,7 @@ node_modules/
 *.tsx
 family-tree.html
 family-history.html
+heritage.html
 map.html
 contribute.html
 contribute.json

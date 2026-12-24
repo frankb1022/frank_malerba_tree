@@ -8,6 +8,7 @@
  * Expected source filenames (generic on purpose):
  *   family-tree.html
  *   family-history.html
+ *   heritage.html
  *   map.html
  *   compendium.pdf
  *   family.ged
@@ -39,6 +40,7 @@ const OUT_DIR = path.join(ROOT, 'data');
 const PAYLOADS = [
   { sources: ['family-tree.html', 'tree.html'], dest: 'tree.html.enc' },
   { sources: ['family-history.html', 'history.html'], dest: 'history.html.enc' },
+  { sources: ['heritage.html'], dest: 'heritage.html.enc' },
   { sources: ['map.html'], dest: 'map.html.enc' },
   { sources: ['compendium.pdf', 'family-history-compendium.pdf'], dest: 'compendium.pdf.enc' },
   { sources: ['family.ged', 'family-history.ged'], dest: 'family.ged.enc' },
