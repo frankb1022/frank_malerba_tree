@@ -27,12 +27,12 @@
     const script = document.currentScript;
     if (script && script.src) {
       try {
-        return new URL(script.src, window.location.href).searchParams.get('v') || '17';
+        return new URL(script.src, window.location.href).searchParams.get('v') || '18';
       } catch {
-        return '17';
+        return '18';
       }
     }
-    return '17';
+    return '18';
   })();
 
   function assetUrl(relativePath) {
