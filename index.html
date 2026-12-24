@@ -9,14 +9,14 @@
   <title>Family History Archive</title>
   <link rel="icon" href="data:,">
   <!-- Bump ?v= together with ASSET_VERSION in app.js on every deploy so Safari picks up fresh CSS/JS. -->
-  <link rel="stylesheet" href="./styles.css?v=15">
+  <link rel="stylesheet" href="./styles.css?v=16">
 </head>
 <body>
   <div id="lock-screen" class="lock-screen">
     <main class="lock-card" aria-labelledby="lock-title">
       <p class="kicker">Private archive</p>
       <h1 id="lock-title">Family History Archive — Enter Passphrase</h1>
-      <p class="lede">This collection is encrypted in the browser. Enter the family passphrase to open the tree, map, history, contributions, and downloads.</p>
+      <p class="lede">This collection is encrypted in the browser. Enter the family passphrase to open the tree, heritage charts, map, history, contributions, and downloads.</p>
       <form id="unlock-form" autocomplete="on">
         <label class="field-label" for="passphrase">Passphrase</label>
         <div class="pass-row">
@@ -57,6 +57,7 @@
           <button type="button" id="nav-close" class="nav-close" aria-label="Close archive menu">Close</button>
         </div>
         <button type="button" class="nav-btn is-active" data-tab="tree" aria-pressed="true">Family Tree</button>
+        <button type="button" class="nav-btn" data-tab="heritage" aria-pressed="false">Heritage</button>
         <button type="button" class="nav-btn" data-tab="map" aria-pressed="false">Locations Map</button>
         <button type="button" class="nav-btn" data-tab="history" aria-pressed="false">Full History</button>
         <button type="button" class="nav-btn" data-tab="contribute" aria-pressed="false">Contribute</button>
@@ -69,6 +70,7 @@
     <p id="portal-status" class="portal-status" hidden></p>
     <div class="stage">
       <iframe id="tree-frame" class="viewer" title="Family Tree" hidden></iframe>
+      <iframe id="heritage-frame" class="viewer" title="Heritage" hidden></iframe>
       <iframe id="map-frame" class="viewer" title="Locations Map" hidden></iframe>
       <iframe id="history-frame" class="viewer" title="Full History" hidden></iframe>
       <section id="contribute-panel" class="contribute-panel" hidden aria-labelledby="contribute-title">
@@ -96,6 +98,6 @@
   <noscript>
     <p class="noscript">This archive needs JavaScript so the encrypted files can be opened in your browser.</p>
   </noscript>
-  <script src="./app.js?v=15"></script>
+  <script src="./app.js?v=16"></script>
 </body>
 </html>
